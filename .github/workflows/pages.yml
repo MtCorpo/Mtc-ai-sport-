@@ -3,6 +3,7 @@ name: Deploy MK AI SPORT to GitHub Pages
 on:
   push:
     branches: ['**']
+  workflow_dispatch:
 
 permissions:
   contents: read
