@@ -24,7 +24,7 @@ describe('AuthGate graphic login interface', () => {
     render(<AuthGate {...props} />);
 
     const heroImg = screen.getByAltText('MK-AISPORT.AI.STUDIO Athletic Performance AI');
-    expect(heroImg).toHaveAttribute('src', '/assets/aistudio/1797870510849_111345e2.jpg');
+    expect(heroImg).toHaveAttribute('src', './assets/aistudio/1797870510849_111345e2.jpg');
 
     expect(screen.getByLabelText('E-mail lub login')).toBeInTheDocument();
     expect(screen.getByLabelText('Hasło')).toBeInTheDocument();
