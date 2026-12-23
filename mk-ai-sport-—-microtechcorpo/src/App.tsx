@@ -1209,13 +1209,17 @@ export default function App() {
 
           {/* Right: Guest Login CTA + SOS Action + User Avatar Menu (plus Mobile Menu trigger) */}
           <div className="flex items-center gap-2.5 shrink-0">
-            {!isDesktopLayout && <PWAInstallButton compact onDark />}
+            {!isDesktopLayout && (
+              <div className="hidden sm:block">
+                <PWAInstallButton compact onDark />
+              </div>
+            )}
 
             {isGuestSession && (
               <button
                 type="button"
                 onClick={handleOpenLoginPanel}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D8922F] hover:bg-[#E39E3B] text-[#140E05] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D8922F] hover:bg-[#E39E3B] text-[#140E05] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>Panel logowania</span>
@@ -1671,6 +1675,9 @@ export default function App() {
                     <span>Panel administratora</span>
                   </button>
                 )}
+                <div className="col-span-2 flex justify-center">
+                  <PWAInstallButton compact />
+                </div>
                 <button
                   type="button"
                   onClick={() => {

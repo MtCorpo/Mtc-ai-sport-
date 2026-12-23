@@ -1,11 +1,12 @@
-<div align="center">
+# MK AI SPORT — MICROTECHCORPO
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+The application source is in `mk-ai-sport-—-microtechcorpo/`.
 
-  <h1>Built with AI Studio</h2>
+GitHub Pages is built from that directory with the workflow in
+`.github/workflows/pages.yml`. To run it locally:
 
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+```sh
+cd "mk-ai-sport-—-microtechcorpo"
+npm install --legacy-peer-deps
+npm run dev
+```
