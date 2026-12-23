@@ -7,6 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    base: process.env.VITE_BASE_PATH || './',
     plugins: [
       react(),
       tailwindcss(),
@@ -21,30 +22,30 @@ export default defineConfig(() => {
           'assets/aistudio/1797870510849_111345e2.jpg',
         ],
         manifest: {
-          id: '/',
+          id: './',
           name: 'MK AI SPORT — MICROTECHCORPO',
           short_name: 'MK AI SPORT',
           description: 'Inteligentna platforma sportowa, dietetyczna i bezpieczeństwa ekosystemu MICROTECHCORPO.',
           theme_color: '#0B1F3A',
           background_color: '#E6EAF0',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: './pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: './pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: './pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -94,7 +95,7 @@ export default defineConfig(() => {
         },
       }),
       // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
+      // "/src/assets/images/..." (e.g. generated image paths) still resolve
       // in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',

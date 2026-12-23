@@ -304,7 +304,7 @@ export const AiCoachView: React.FC<AiCoachViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <img
-            src="/src/assets/images/coach_avatar_portrait_1795883532523.jpg"
+            src="./src/assets/images/coach_avatar_portrait_1795883532523.jpg"
             alt="AI Trener"
             referrerPolicy="no-referrer"
             className="w-11 h-11 rounded-full object-cover border-2 border-[#0F2E5C]/35 shrink-0"

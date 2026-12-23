@@ -287,7 +287,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['biegowy', 'interwały', 'plener', 'zawody'],
     inStock: true,
     deliveryEta: '10–20 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/microkropelka_water_1795883531790.jpg',
+    imageUrl: './src/assets/images/microkropelka_water_1795883531790.jpg',
   },
   {
     id: 'mk-water-6pack',
@@ -305,7 +305,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['biegowy', 'siłowy', 'plener'],
     inStock: true,
     deliveryEta: '15–30 min (MK Express)',
-    imageUrl: '/src/assets/images/microkropelka_water_1795883531790.jpg',
+    imageUrl: './src/assets/images/microkropelka_water_1795883531790.jpg',
   },
   {
     id: 'mk-isotonic-single-2',
@@ -323,7 +323,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['interwały', 'biegowy', 'plener', 'zawody'],
     inStock: true,
     deliveryEta: '10–20 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/microkropelka_water_1795883531790.jpg',
+    imageUrl: './src/assets/images/microkropelka_water_1795883531790.jpg',
   },
   {
     id: 'mk-water-isotonic-12',
@@ -341,7 +341,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['interwały', 'biegowy', 'redukcja'],
     inStock: true,
     deliveryEta: '15–30 min (MK Express)',
-    imageUrl: '/src/assets/images/microkropelka_water_1795883531790.jpg',
+    imageUrl: './src/assets/images/microkropelka_water_1795883531790.jpg',
   },
   {
     id: 'mkexp-rtd-shake',
@@ -359,7 +359,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['siłowy', 'masa', 'redukcja', 'plener'],
     inStock: true,
     deliveryEta: '15–25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-protein-shake',
@@ -376,7 +376,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['siłowy', 'redukcja', 'masa'],
     inStock: true,
     deliveryEta: '25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-wpc-vanilla',
@@ -393,7 +393,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['siłowy', 'masa', 'rekompozycja'],
     inStock: true,
     deliveryEta: '25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-creatine-electrolytes',
@@ -410,7 +410,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['siłowy', 'sila', 'masa', 'interwały'],
     inStock: true,
     deliveryEta: '25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-sandwich-chicken',
@@ -427,7 +427,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['siłowy', 'biegowy', 'plener', 'rekompozycja'],
     inStock: true,
     deliveryEta: '15–25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-wrap-salmon',
@@ -444,7 +444,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['biegowy', 'mobilność', 'plener', 'regeneracja'],
     inStock: true,
     deliveryEta: '15–25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-sandwich-vege',
@@ -461,7 +461,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['wegetariańska', 'plener', 'biegowy'],
     inStock: true,
     deliveryEta: '15–25 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-protein-bars-3',
@@ -478,7 +478,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['plener', 'redukcja', 'siłowy', 'interwały'],
     inStock: true,
     deliveryEta: '15–20 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-energy-bites',
@@ -495,7 +495,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['biegowy', 'wytrzymalosc', 'plener', 'masa'],
     inStock: true,
     deliveryEta: '15–20 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkexp-recovery-box',
@@ -512,7 +512,7 @@ const DEMO_CATALOG = [
     recommendedFor: ['zawody', 'interwały', 'plener', 'siłowy'],
     inStock: true,
     deliveryEta: '20 min (Kurier MK Express)',
-    imageUrl: '/src/assets/images/meal_bowl_premium_1795883532318.jpg',
+    imageUrl: './src/assets/images/meal_bowl_premium_1795883532318.jpg',
   },
   {
     id: 'mkt-smart-kit',
@@ -526,7 +526,7 @@ const DEMO_CATALOG = [
     outdoorReady: false,
     inStock: true,
     deliveryEta: '24h (Partner Marketplace)',
-    imageUrl: '/src/assets/images/mk_express_gear_1795883533755.jpg',
+    imageUrl: './src/assets/images/mk_express_gear_1795883533755.jpg',
   },
   {
     id: 'mkt-foam-roller',
@@ -540,7 +540,7 @@ const DEMO_CATALOG = [
     outdoorReady: false,
     inStock: true,
     deliveryEta: '24h (Partner Marketplace)',
-    imageUrl: '/src/assets/images/mk_express_gear_1795883533755.jpg',
+    imageUrl: './src/assets/images/mk_express_gear_1795883533755.jpg',
   },
 ];
 

@@ -181,7 +181,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div className={`${isPhone ? '' : 'lg:col-span-4'} bg-white border border-[#C9D1DC] rounded-2xl p-3 shadow-[0_2px_10px_rgba(11,22,44,0.04)] flex flex-col`}>
           <div className="relative rounded-xl overflow-hidden bg-[#08172E] flex-1 min-h-[210px] flex items-end p-4">
             <img
-              src="/src/assets/images/coach_avatar_portrait_1795883532523.jpg"
+              src="./src/assets/images/coach_avatar_portrait_1795883532523.jpg"
               alt="Trener AI MK AI SPORT"
               referrerPolicy="no-referrer"
               className="absolute inset-0 w-full h-full object-cover object-top"
@@ -423,7 +423,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-5 py-3">
               <img
-                src="/src/assets/images/meal_bowl_premium_1795883532318.jpg"
+                src="./src/assets/images/meal_bowl_premium_1795883532318.jpg"
                 alt="Sportowy posiłek regeneracyjny"
                 referrerPolicy="no-referrer"
                 className="w-full sm:w-40 h-28 object-cover rounded-xl border border-[#C9D1DC] shrink-0"

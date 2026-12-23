@@ -29,7 +29,7 @@ interface AuthGateProps {
   onLanguageChange?: (lang: AuthLanguage) => void;
 }
 
-const LOGIN_GRAPHIC_SRC = '/assets/aistudio/1797870510849_111345e2.jpg';
+const LOGIN_GRAPHIC_SRC = './assets/aistudio/1797870510849_111345e2.jpg';
 
 export const AuthGate: React.FC<AuthGateProps> = ({
   onGuestEnter,
