@@ -1,0 +1,407 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private athlete profile, nutrition constraints, privacy, 2FA, and wearable notification preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "sportLevel": { "type": "string", "enum": ["początkujący", "średniozaawansowany", "zaawansowany", "zawodnik"] },
+        "primaryGoal": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "weightKg": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "dailyCaloriesTarget": { "type": "integer" },
+        "mealsPerDay": { "type": "integer" },
+        "dietPreferences": { "type": "string", "maxLength": 200 },
+        "allergies": { "type": "array" },
+        "exclusions": { "type": "array" },
+        "privacySettings": { "type": "object" },
+        "notificationSettings": { "type": "object" },
+        "twoFactorEnabled": { "type": "boolean" },
+        "twoFactorSecretEnc": { "type": "string", "maxLength": 160 },
+        "wearableSyncIntervalMin": { "type": "integer" },
+        "watchNotifications": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "sportLevel", "primaryGoal", "dailyCaloriesTarget", "mealsPerDay", "createdAt", "updatedAt"]
+    },
+    "Workout": {
+      "title": "Workout",
+      "description": "Individual daily/weekly training plan session belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "dayOfWeek": { "type": "integer" },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "type": { "type": "string", "enum": ["siłowy", "biegowy", "interwały", "mobilność", "regeneracja", "zawody"] },
+        "durationMin": { "type": "integer" },
+        "intensity": { "type": "string", "enum": ["niska", "umiarkowana", "wysoka", "maksymalna"] },
+        "status": { "type": "string", "enum": ["zaplanowany", "w_trakcie", "ukończony"] },
+        "exercises": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "reminderTime": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "dayOfWeek", "type", "durationMin", "intensity", "status", "exercises", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Completed workout record and training telemetry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workoutId": { "type": "string", "maxLength": 128 },
+        "workoutTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "maxLength": 40 },
+        "durationMin": { "type": "integer" },
+        "caloriesBurned": { "type": "integer" },
+        "rpe": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "completedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "workoutTitle", "durationMin", "caloriesBurned", "rpe", "completedAt", "createdAt"]
+    },
+    "MealPlanDay": {
+      "title": "MealPlanDay",
+      "description": "Daily meal plan (5 meals) coordinated with user's training plan.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dayIndex": { "type": "integer" },
+        "dayName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "targetCalories": { "type": "integer" },
+        "meals": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayIndex", "dayName", "targetCalories", "meals", "createdAt", "updatedAt"]
+    },
+    "PantryItem": {
+      "title": "PantryItem",
+      "description": "Food inventory item stored in user's fridge or pantry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "category": { "type": "string", "maxLength": 48 },
+        "status": { "type": "string", "enum": ["confirmed", "needs_confirmation"] },
+        "confidence": { "type": "number" },
+        "source": { "type": "string", "enum": ["manual", "ai_photo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "quantity", "unit", "category", "status", "source", "createdAt", "updatedAt"]
+    },
+    "ShoppingItem": {
+      "title": "ShoppingItem",
+      "description": "Shopping list item generated from meal plan minus pantry inventory.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "quantityNeeded": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "category": { "type": "string", "maxLength": 48 },
+        "checked": { "type": "boolean" },
+        "fromMealPlan": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "quantityNeeded", "unit", "checked", "createdAt", "updatedAt"]
+    },
+    "YouTubePlaylist": {
+      "title": "YouTubePlaylist",
+      "description": "User-owned YouTube training or recovery playlist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["trening", "regeneracja", "motywacja", "własna"] },
+        "videos": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "category", "videos", "createdAt", "updatedAt"]
+    },
+    "CoachMessage": {
+      "title": "CoachMessage",
+      "description": "Conversation message with AI Coach.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "voiceCommand": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    },
+    "EcosystemOrder": {
+      "title": "EcosystemOrder",
+      "description": "Order placed through MICROKROPELKA, MK Express, or Marketplace.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "provider": { "type": "string", "enum": ["microkropelka", "mk_express", "marketplace"] },
+        "items": { "type": "array" },
+        "totalPln": { "type": "number" },
+        "deliveryAddress": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["demo_submitted", "live_submitted", "cancelled", "delivered"] },
+        "mode": { "type": "string", "enum": ["demo", "live"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "provider", "items", "totalPln", "deliveryAddress", "status", "mode", "createdAt", "updatedAt"]
+    },
+    "WearableDevice": {
+      "title": "WearableDevice",
+      "description": "Connected wearable smartwatch, smartband, or sensor belonging to user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "vendor": { "type": "string", "enum": ["Apple", "Google Wear OS", "Garmin", "Fitbit", "Samsung", "Xiaomi", "Huawei", "BLE Standard"] },
+        "category": { "type": "string", "enum": ["Smartwatch", "Smartband", "Zegarek sportowy", "Opaska fitness", "Czujnik tętna", "Monitor aktywności"] },
+        "protocol": { "type": "string", "enum": ["Apple HealthKit", "Google Health Connect", "Garmin Health API", "Fitbit Web API", "Huawei Health Kit", "Web Bluetooth BLE"] },
+        "status": { "type": "string", "enum": ["connected", "disconnected", "requires_setup", "sync_error"] },
+        "batteryLevel": { "type": "integer" },
+        "lastSyncAt": { "type": "string", "maxLength": 48 },
+        "permissions": { "type": "array" },
+        "capabilities": { "type": "object" },
+        "supportsWatchSos": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "vendor", "category", "protocol", "status", "permissions", "supportsWatchSos", "createdAt", "updatedAt"]
+    },
+    "WearableSample": {
+      "title": "WearableSample",
+      "description": "Actual sports telemetry recorded from a connected wearable device (no fabricated measurements).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "sourceType": { "type": "string", "enum": ["ble_live", "cloud_api", "user_import"] },
+        "heartRateBpm": { "type": "integer" },
+        "restingHrBpm": { "type": "integer" },
+        "steps": { "type": "integer" },
+        "distanceKm": { "type": "number" },
+        "caloriesBurned": { "type": "integer" },
+        "activeMinutes": { "type": "integer" },
+        "sleepMinutes": { "type": "integer" },
+        "sleepQuality": { "type": "string", "maxLength": 32 },
+        "hrvMs": { "type": "integer" },
+        "recoveryScore": { "type": "integer" },
+        "hrZones": { "type": "object" },
+        "recordedAt": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceId", "deviceName", "sourceType", "recordedAt", "createdAt"]
+    },
+    "SyncLog": {
+      "title": "SyncLog",
+      "description": "Wearable synchronization attempt log.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["success", "connection_lost", "setup_required", "error"] },
+        "message": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "syncedAt": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceId", "deviceName", "status", "message", "syncedAt", "createdAt"]
+    },
+    "AuthSession": {
+      "title": "AuthSession",
+      "description": "Active authenticated device session for session management and remote sign-out.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deviceLabel": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "platform": { "type": "string", "maxLength": 64 },
+        "rememberDevice": { "type": "boolean" },
+        "twoFactorVerified": { "type": "boolean" },
+        "revoked": { "type": "boolean" },
+        "lastActiveAt": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "deviceLabel", "rememberDevice", "twoFactorVerified", "revoked", "lastActiveAt", "createdAt"]
+    },
+    "SosResponder": {
+      "title": "SosResponder",
+      "description": "Opt-in volunteer responder directory entry (no PII or raw GPS exposed).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "regionLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "optInActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "regionLabel", "optInActive", "createdAt", "updatedAt"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Sports SOS emergency alert created by a user or compatible smartwatch.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "incidentType": { "type": "string", "enum": ["kontuzja", "upadek", "skrecenie_kostki", "pogorszenie_samopoczucia", "potrzeba_pomocy"] },
+        "description": { "type": "string", "maxLength": 500 },
+        "locationConsentGranted": { "type": "boolean" },
+        "approximateLocation": { "type": "string", "maxLength": 120 },
+        "sourceDevice": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["active", "cancelled", "resolved"] },
+        "notifiedRespondersCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "reporterName", "incidentType", "locationConsentGranted", "status", "notifiedRespondersCount", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "RBAC admin registry document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Admin-managed application module & notification configuration.",
+      "type": "object",
+      "properties": {
+        "modulesEnabled": { "type": "object" },
+        "sosNotice": { "type": "string", "maxLength": 400 },
+        "announcement": { "type": "string", "maxLength": 400 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["modulesEnabled", "updatedAt"]
+    },
+    "DemandMetric": {
+      "title": "DemandMetric",
+      "description": "Strictly anonymized aggregated product/water demand metrics (zero PII, zero health/training data).",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "enum": ["woda", "odzywianie", "akcesoria", "sprzet"] },
+        "region": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "totalUnits": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "category", "region", "totalUnits", "updatedAt"]
+    },
+    "ErrorLog": {
+      "title": "ErrorLog",
+      "description": "Application diagnostics and error log entry for administrators.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "module": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "severity": { "type": "string", "enum": ["info", "warning", "error"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "module", "message", "severity", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and private preferences isolated per user."
+    },
+    "/users/{userId}/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/Workout" },
+      "description": "User-owned workout sessions."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User-owned completed workout logs."
+    },
+    "/users/{userId}/mealPlans/{dayKey}": {
+      "schema": { "$ref": "#/entities/MealPlanDay" },
+      "description": "User-owned 7-day meal plan documents."
+    },
+    "/users/{userId}/pantryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PantryItem" },
+      "description": "User-owned pantry and fridge items."
+    },
+    "/users/{userId}/shoppingList/{itemId}": {
+      "schema": { "$ref": "#/entities/ShoppingItem" },
+      "description": "User-owned auto-generated and custom shopping list."
+    },
+    "/users/{userId}/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/YouTubePlaylist" },
+      "description": "User-owned YouTube training playlists."
+    },
+    "/users/{userId}/coachMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/CoachMessage" },
+      "description": "User-owned AI coach chat messages."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/EcosystemOrder" },
+      "description": "User-owned orders in MICROTECHCORPO ecosystem."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/WearableDevice" },
+      "description": "User-owned smartwatches, smartbands, and sports sensors."
+    },
+    "/users/{userId}/wearableSamples/{sampleId}": {
+      "schema": { "$ref": "#/entities/WearableSample" },
+      "description": "User-owned sports telemetry from connected wearables."
+    },
+    "/users/{userId}/syncLogs/{logId}": {
+      "schema": { "$ref": "#/entities/SyncLog" },
+      "description": "User-owned wearable sync history and error diagnostics."
+    },
+    "/users/{userId}/authSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AuthSession" },
+      "description": "User-owned authenticated device sessions."
+    },
+    "/sosContacts/{contactId}": {
+      "schema": { "$ref": "#/entities/SosResponder" },
+      "description": "Opt-in volunteer SOS responder directory."
+    },
+    "/sosAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Sports SOS emergency alerts."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role registry."
+    },
+    "/systemConfig/{docId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Platform module and notification config."
+    },
+    "/demandMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/DemandMetric" },
+      "description": "Anonymized aggregated demand analytics."
+    },
+    "/errorLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ErrorLog" },
+      "description": "Application error logs visible to admins."
+    }
+  }
+}

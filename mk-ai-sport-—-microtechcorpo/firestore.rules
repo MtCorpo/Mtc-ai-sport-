@@ -1,0 +1,688 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isSuperAdminEmail() {
+      return isVerified() && request.auth.token.email == 'rec.global2@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        isSuperAdminEmail() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'sportLevel', 'primaryGoal', 'dailyCaloriesTarget', 'mealsPerDay', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'role', 'sportLevel', 'primaryGoal',
+          'weightKg', 'heightCm', 'dailyCaloriesTarget', 'mealsPerDay', 'dietPreferences',
+          'allergies', 'exclusions', 'privacySettings', 'notificationSettings',
+          'twoFactorEnabled', 'twoFactorSecretEnc', 'wearableSyncIntervalMin', 'watchNotifications',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.role in ['user', 'admin']
+        && data.sportLevel in ['początkujący', 'średniozaawansowany', 'zaawansowany', 'zawodnik']
+        && data.primaryGoal is string && data.primaryGoal.size() >= 1 && data.primaryGoal.size() <= 160
+        && (!('weightKg' in data) || (data.weightKg is number && data.weightKg >= 25 && data.weightKg <= 350))
+        && (!('heightCm' in data) || (data.heightCm is number && data.heightCm >= 100 && data.heightCm <= 250))
+        && data.dailyCaloriesTarget is int && data.dailyCaloriesTarget >= 1000 && data.dailyCaloriesTarget <= 8000
+        && data.mealsPerDay is int && data.mealsPerDay >= 2 && data.mealsPerDay <= 7
+        && (!('dietPreferences' in data) || (data.dietPreferences is string && data.dietPreferences.size() <= 200))
+        && (!('allergies' in data) || (data.allergies is list && data.allergies.size() <= 20 && (data.allergies.size() == 0 || data.allergies[0] is string)))
+        && (!('exclusions' in data) || (data.exclusions is list && data.exclusions.size() <= 30 && (data.exclusions.size() == 0 || data.exclusions[0] is string)))
+        && (!('privacySettings' in data) || data.privacySettings is map)
+        && (!('notificationSettings' in data) || data.notificationSettings is map)
+        && (!('twoFactorEnabled' in data) || data.twoFactorEnabled is bool)
+        && (!('twoFactorSecretEnc' in data) || (data.twoFactorSecretEnc is string && data.twoFactorSecretEnc.size() <= 160))
+        && (!('wearableSyncIntervalMin' in data) || (data.wearableSyncIntervalMin is int && data.wearableSyncIntervalMin >= 0 && data.wearableSyncIntervalMin <= 1440))
+        && (!('watchNotifications' in data) || data.watchNotifications is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkout(data, userId) {
+      return data.keys().hasAll(['userId', 'title', 'dayOfWeek', 'type', 'durationMin', 'intensity', 'status', 'exercises', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'dayOfWeek', 'scheduledDate', 'type', 'durationMin', 'intensity', 'status', 'exercises', 'notes', 'reminderTime', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.dayOfWeek is int && data.dayOfWeek >= 0 && data.dayOfWeek <= 6
+        && (!('scheduledDate' in data) || (data.scheduledDate is string && data.scheduledDate.size() <= 32))
+        && data.type in ['siłowy', 'biegowy', 'interwały', 'mobilność', 'regeneracja', 'zawody']
+        && data.durationMin is int && data.durationMin >= 5 && data.durationMin <= 480
+        && data.intensity in ['niska', 'umiarkowana', 'wysoka', 'maksymalna']
+        && data.status in ['zaplanowany', 'w_trakcie', 'ukończony']
+        && data.exercises is list && data.exercises.size() <= 30 && (data.exercises.size() == 0 || data.exercises[0] is map)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('reminderTime' in data) || (data.reminderTime is string && data.reminderTime.size() <= 16))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.keys().hasAll(['userId', 'workoutTitle', 'durationMin', 'caloriesBurned', 'rpe', 'completedAt', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'workoutId', 'workoutTitle', 'type', 'durationMin', 'caloriesBurned', 'rpe', 'notes', 'completedAt', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && (!('workoutId' in data) || (data.workoutId is string && data.workoutId.size() <= 128))
+        && data.workoutTitle is string && data.workoutTitle.size() >= 1 && data.workoutTitle.size() <= 120
+        && (!('type' in data) || (data.type is string && data.type.size() <= 40))
+        && data.durationMin is int && data.durationMin >= 1 && data.durationMin <= 600
+        && data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 6000
+        && data.rpe is int && data.rpe >= 1 && data.rpe <= 10
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && data.completedAt is string && data.completedAt.size() >= 4 && data.completedAt.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMealPlanDay(data, userId) {
+      return data.keys().hasAll(['userId', 'dayIndex', 'dayName', 'targetCalories', 'meals', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'dayIndex', 'dayName', 'targetCalories', 'meals', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.dayIndex is int && data.dayIndex >= 0 && data.dayIndex <= 6
+        && data.dayName is string && data.dayName.size() >= 1 && data.dayName.size() <= 32
+        && data.targetCalories is int && data.targetCalories >= 1000 && data.targetCalories <= 8000
+        && data.meals is list && data.meals.size() <= 8 && (data.meals.size() == 0 || data.meals[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPantryItem(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'quantity', 'unit', 'category', 'status', 'source', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'name', 'quantity', 'unit', 'category', 'status', 'confidence', 'source', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 48
+        && data.status in ['confirmed', 'needs_confirmation']
+        && (!('confidence' in data) || (data.confidence is number && data.confidence >= 0 && data.confidence <= 1))
+        && data.source in ['manual', 'ai_photo']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShoppingItem(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'quantityNeeded', 'unit', 'checked', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'name', 'quantityNeeded', 'unit', 'category', 'checked', 'fromMealPlan', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.quantityNeeded is number && data.quantityNeeded >= 0 && data.quantityNeeded <= 100000
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24
+        && (!('category' in data) || (data.category is string && data.category.size() <= 48))
+        && data.checked is bool
+        && (!('fromMealPlan' in data) || data.fromMealPlan is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidYouTubePlaylist(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'category', 'videos', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'name', 'category', 'videos', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.category in ['trening', 'regeneracja', 'motywacja', 'własna']
+        && data.videos is list && data.videos.size() <= 50 && (data.videos.size() == 0 || data.videos[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCoachMessage(data, userId) {
+      return data.keys().hasAll(['userId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'role', 'content', 'voiceCommand', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 6000
+        && (!('voiceCommand' in data) || (data.voiceCommand is string && data.voiceCommand.size() <= 120))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidEcosystemOrder(data, userId) {
+      return data.keys().hasAll(['userId', 'provider', 'items', 'totalPln', 'deliveryAddress', 'status', 'mode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'provider', 'items', 'totalPln', 'deliveryAddress', 'status', 'mode', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.provider in ['microkropelka', 'mk_express', 'marketplace']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map
+        && data.totalPln is number && data.totalPln >= 0 && data.totalPln <= 100000
+        && data.deliveryAddress is string && data.deliveryAddress.size() >= 3 && data.deliveryAddress.size() <= 200
+        && data.status in ['demo_submitted', 'live_submitted', 'cancelled', 'delivered']
+        && data.mode in ['demo', 'live']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWearableDevice(data, userId) {
+      return data.keys().hasAll(['userId', 'name', 'vendor', 'category', 'protocol', 'status', 'permissions', 'supportsWatchSos', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'name', 'vendor', 'category', 'protocol', 'status', 'batteryLevel', 'lastSyncAt', 'permissions', 'capabilities', 'supportsWatchSos', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.vendor in ['Apple', 'Google Wear OS', 'Garmin', 'Fitbit', 'Samsung', 'Xiaomi', 'Huawei', 'BLE Standard']
+        && data.category in ['Smartwatch', 'Smartband', 'Zegarek sportowy', 'Opaska fitness', 'Czujnik tętna', 'Monitor aktywności']
+        && data.protocol in ['Apple HealthKit', 'Google Health Connect', 'Garmin Health API', 'Fitbit Web API', 'Huawei Health Kit', 'Web Bluetooth BLE']
+        && data.status in ['connected', 'disconnected', 'requires_setup', 'sync_error']
+        && (!('batteryLevel' in data) || (data.batteryLevel is int && data.batteryLevel >= 0 && data.batteryLevel <= 100))
+        && (!('lastSyncAt' in data) || (data.lastSyncAt is string && data.lastSyncAt.size() <= 48))
+        && data.permissions is list && data.permissions.size() <= 15 && (data.permissions.size() == 0 || data.permissions[0] is string)
+        && (!('capabilities' in data) || data.capabilities is map)
+        && data.supportsWatchSos is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWearableSample(data, userId) {
+      return data.keys().hasAll(['userId', 'deviceId', 'deviceName', 'sourceType', 'recordedAt', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'deviceId', 'deviceName', 'sourceType', 'heartRateBpm', 'restingHrBpm', 'steps', 'distanceKm', 'caloriesBurned', 'activeMinutes', 'sleepMinutes', 'sleepQuality', 'hrvMs', 'recoveryScore', 'hrZones', 'recordedAt', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100
+        && data.sourceType in ['ble_live', 'cloud_api', 'user_import']
+        && (!('heartRateBpm' in data) || (data.heartRateBpm is int && data.heartRateBpm >= 25 && data.heartRateBpm <= 250))
+        && (!('restingHrBpm' in data) || (data.restingHrBpm is int && data.restingHrBpm >= 25 && data.restingHrBpm <= 160))
+        && (!('steps' in data) || (data.steps is int && data.steps >= 0 && data.steps <= 200000))
+        && (!('distanceKm' in data) || (data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 500))
+        && (!('caloriesBurned' in data) || (data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 15000))
+        && (!('activeMinutes' in data) || (data.activeMinutes is int && data.activeMinutes >= 0 && data.activeMinutes <= 1440))
+        && (!('sleepMinutes' in data) || (data.sleepMinutes is int && data.sleepMinutes >= 0 && data.sleepMinutes <= 1440))
+        && (!('sleepQuality' in data) || (data.sleepQuality is string && data.sleepQuality.size() <= 32))
+        && (!('hrvMs' in data) || (data.hrvMs is int && data.hrvMs >= 5 && data.hrvMs <= 300))
+        && (!('recoveryScore' in data) || (data.recoveryScore is int && data.recoveryScore >= 0 && data.recoveryScore <= 100))
+        && (!('hrZones' in data) || data.hrZones is map)
+        && data.recordedAt is string && data.recordedAt.size() >= 4 && data.recordedAt.size() <= 48
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSyncLog(data, userId) {
+      return data.keys().hasAll(['userId', 'deviceId', 'deviceName', 'status', 'message', 'syncedAt', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'deviceId', 'deviceName', 'status', 'message', 'syncedAt', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 128
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100
+        && data.status in ['success', 'connection_lost', 'setup_required', 'error']
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 300
+        && data.syncedAt is string && data.syncedAt.size() >= 4 && data.syncedAt.size() <= 48
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuthSession(data, userId) {
+      return data.keys().hasAll(['userId', 'deviceLabel', 'rememberDevice', 'twoFactorVerified', 'revoked', 'lastActiveAt', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'deviceLabel', 'platform', 'rememberDevice', 'twoFactorVerified', 'revoked', 'lastActiveAt', 'createdAt'])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 120
+        && (!('platform' in data) || (data.platform is string && data.platform.size() <= 64))
+        && data.rememberDevice is bool
+        && data.twoFactorVerified is bool
+        && data.revoked is bool
+        && data.lastActiveAt is string && data.lastActiveAt.size() >= 4 && data.lastActiveAt.size() <= 48
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSosResponder(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'regionLabel', 'optInActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'regionLabel', 'optInActive', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.regionLabel is string && data.regionLabel.size() >= 1 && data.regionLabel.size() <= 80
+        && data.optInActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSosAlert(data) {
+      return data.keys().hasAll(['userId', 'reporterName', 'incidentType', 'locationConsentGranted', 'status', 'notifiedRespondersCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'reporterName', 'incidentType', 'description', 'locationConsentGranted', 'approximateLocation', 'sourceDevice', 'status', 'notifiedRespondersCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80
+        && data.incidentType in ['kontuzja', 'upadek', 'skrecenie_kostki', 'pogorszenie_samopoczucia', 'potrzeba_pomocy']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.locationConsentGranted is bool
+        && (!('approximateLocation' in data) || (data.locationConsentGranted == true && data.approximateLocation is string && data.approximateLocation.size() <= 120))
+        && (!('sourceDevice' in data) || (data.sourceDevice is string && data.sourceDevice.size() <= 100))
+        && data.status in ['active', 'cancelled', 'resolved']
+        && data.notifiedRespondersCount is int && data.notifiedRespondersCount >= 0 && data.notifiedRespondersCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDemandMetric(data) {
+      return data.keys().hasAll(['productId', 'productName', 'category', 'region', 'totalUnits', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'productName', 'category', 'region', 'totalUnits', 'updatedAt'])
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 120
+        && data.category in ['woda', 'odzywianie', 'akcesoria', 'sprzet']
+        && data.region is string && data.region.size() >= 1 && data.region.size() <= 60
+        && data.totalUnits is int && data.totalUnits >= 0 && data.totalUnits <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidErrorLog(data) {
+      return data.keys().hasAll(['userId', 'module', 'message', 'severity', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'module', 'message', 'severity', 'createdAt'])
+        && isValidId(data.userId)
+        && data.module is string && data.module.size() >= 1 && data.module.size() <= 64
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.severity in ['info', 'warning', 'error']
+        && data.createdAt is timestamp;
+    }
+
+    // Users Collection (PII isolated per user)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && (isSuperAdminEmail() || existing().uid == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'user' || isSuperAdminEmail());
+
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoURL', 'sportLevel', 'primaryGoal', 'weightKg', 'heightCm',
+              'dailyCaloriesTarget', 'mealsPerDay', 'dietPreferences', 'allergies',
+              'exclusions', 'privacySettings', 'notificationSettings',
+              'twoFactorEnabled', 'twoFactorSecretEnc', 'wearableSyncIntervalMin', 'watchNotifications',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /workouts/{workoutId} {
+        allow get: if isValidId(userId) && isValidId(workoutId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(workoutId)
+          && isOwner(userId)
+          && isValidWorkout(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(workoutId)
+          && isVerified()
+          && isValidWorkout(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'dayOfWeek', 'scheduledDate', 'type', 'durationMin',
+              'intensity', 'status', 'exercises', 'notes', 'reminderTime', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(workoutId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /activityLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId)
+          && isOwner(userId)
+          && isValidActivityLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /mealPlans/{dayKey} {
+        allow get: if isValidId(userId) && isValidId(dayKey) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(dayKey)
+          && isOwner(userId)
+          && isValidMealPlanDay(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(dayKey)
+          && isVerified()
+          && isValidMealPlanDay(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'dayIndex', 'dayName', 'targetCalories', 'meals', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(dayKey) && (isOwner(userId) || isAdmin());
+      }
+
+      match /pantryItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidPantryItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(itemId)
+          && isVerified()
+          && isValidPantryItem(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'quantity', 'unit', 'category', 'status', 'confidence', 'source', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /shoppingList/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(itemId)
+          && isOwner(userId)
+          && isValidShoppingItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(itemId)
+          && isVerified()
+          && isValidShoppingItem(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'quantityNeeded', 'unit', 'category', 'checked', 'fromMealPlan', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(itemId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /playlists/{playlistId} {
+        allow get: if isValidId(userId) && isValidId(playlistId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(playlistId)
+          && isOwner(userId)
+          && isValidYouTubePlaylist(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(playlistId)
+          && isVerified()
+          && isValidYouTubePlaylist(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'videos', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(playlistId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /coachMessages/{msgId} {
+        allow get: if isValidId(userId) && isValidId(msgId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(msgId)
+          && isOwner(userId)
+          && isValidCoachMessage(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(msgId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /orders/{orderId} {
+        allow get: if isValidId(userId) && isValidId(orderId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(orderId)
+          && isOwner(userId)
+          && isValidEcosystemOrder(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(orderId)
+          && isVerified()
+          && isValidEcosystemOrder(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'cancelled'
+          && existing().status != 'delivered'
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) && incoming().status == 'cancelled')
+          );
+        allow delete: if isValidId(userId) && isValidId(orderId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /devices/{deviceId} {
+        allow get: if isValidId(userId) && isValidId(deviceId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(deviceId)
+          && isOwner(userId)
+          && isValidWearableDevice(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(deviceId)
+          && isVerified()
+          && isValidWearableDevice(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'status', 'batteryLevel', 'lastSyncAt', 'permissions', 'capabilities', 'supportsWatchSos', 'updatedAt'
+            ]))
+          );
+        allow delete: if isValidId(userId) && isValidId(deviceId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /wearableSamples/{sampleId} {
+        allow get: if isValidId(userId) && isValidId(sampleId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sampleId)
+          && isOwner(userId)
+          && isValidWearableSample(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sampleId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /syncLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId)
+          && isOwner(userId)
+          && isValidSyncLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /authSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+        allow list: if isVerified() && request.auth.uid == userId && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidAuthSession(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(sessionId)
+          && isVerified()
+          && isValidAuthSession(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && (
+            isAdmin() ||
+            (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['twoFactorVerified', 'revoked', 'lastActiveAt']))
+          );
+        allow delete: if isValidId(userId) && isValidId(sessionId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    // Opt-in SOS Volunteer Responders
+    match /sosContacts/{contactId} {
+      allow get: if isValidId(contactId) && isVerified() && (existing().optInActive == true || existing().userId == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (existing().optInActive == true || existing().userId == request.auth.uid);
+      allow create: if isValidId(contactId)
+        && isVerified()
+        && isValidSosResponder(incoming())
+        && incoming().userId == request.auth.uid
+        && contactId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(contactId)
+        && isVerified()
+        && isValidSosResponder(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'regionLabel', 'optInActive', 'updatedAt']))
+        );
+      allow delete: if isValidId(contactId) && ((isVerified() && existing().userId == request.auth.uid) || isAdmin());
+    }
+
+    // Sports SOS Alerts
+    match /sosAlerts/{alertId} {
+      allow get: if isValidId(alertId) && isVerified() && (existing().userId == request.auth.uid || existing().status == 'active' || isAdmin());
+      allow list: if isVerified() && (existing().userId == request.auth.uid || existing().status == 'active');
+      allow create: if isValidId(alertId)
+        && isVerified()
+        && isValidSosAlert(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(alertId)
+        && isVerified()
+        && isValidSosAlert(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'active'
+            && incoming().status in ['cancelled', 'resolved']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(alertId) && ((isVerified() && existing().userId == request.auth.uid) || isAdmin());
+    }
+
+    // Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerified() && (request.auth.uid == userId || isSuperAdminEmail());
+      allow list: if isSuperAdminEmail();
+      allow create: if isValidId(userId) && isSuperAdminEmail()
+        && incoming().keys().hasAll(['uid', 'email', 'createdAt'])
+        && incoming().keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(incoming().uid)
+        && incoming().email is string && incoming().email.size() <= 160
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(userId) && isSuperAdminEmail();
+      allow delete: if isValidId(userId) && isSuperAdminEmail() && userId != request.auth.uid;
+    }
+
+    // System Configuration (Admin Managed)
+    match /systemConfig/{docId} {
+      allow get: if isValidId(docId) && isVerified();
+      allow list: if false;
+      allow create, update: if isValidId(docId) && isAdmin()
+        && incoming().keys().hasAll(['modulesEnabled', 'updatedAt'])
+        && incoming().keys().hasOnly(['modulesEnabled', 'sosNotice', 'announcement', 'updatedBy', 'updatedAt'])
+        && incoming().modulesEnabled is map
+        && (!('sosNotice' in incoming()) || (incoming().sosNotice is string && incoming().sosNotice.size() <= 400))
+        && (!('announcement' in incoming()) || (incoming().announcement is string && incoming().announcement.size() <= 400))
+        && (!('updatedBy' in incoming()) || (incoming().updatedBy is string && incoming().updatedBy.size() <= 128))
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Anonymized Aggregated Demand Metrics
+    match /demandMetrics/{metricId} {
+      allow get: if isValidId(metricId) && isVerified();
+      allow list: if isVerified() && existing().totalUnits >= 0;
+      allow create: if isValidId(metricId) && isVerified()
+        && isValidDemandMetric(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(metricId) && isVerified()
+        && isValidDemandMetric(incoming())
+        && incoming().productId == existing().productId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['totalUnits', 'updatedAt']) && incoming().totalUnits >= existing().totalUnits)
+        );
+      allow delete: if isValidId(metricId) && isAdmin();
+    }
+
+    // Error & Diagnostic Logs
+    match /errorLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isVerified() && existing().userId == request.auth.uid));
+      allow list: if isVerified() && (isSuperAdminEmail() || existing().userId == request.auth.uid);
+      allow create: if isValidId(logId) && isVerified()
+        && isValidErrorLog(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+  }
+}

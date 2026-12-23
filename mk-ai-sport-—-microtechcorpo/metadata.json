@@ -1,0 +1,6 @@
+{
+  "name": "MK AI SPORT — MICROTECHCORPO",
+  "description": "Inteligentna platforma sportowa, treningowa, dietetyczna i bezpieczeństwa ekosystemu MICROTECHCORPO z AI Trenerem i skanerem spiżarni.",
+  "requestFramePermissions": ["microphone", "camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
