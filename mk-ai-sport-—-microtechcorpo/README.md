@@ -27,6 +27,14 @@ npm run build
 
 ## GitHub Pages
 
-The repository-level workflow at `.github/workflows/pages.yml` builds this
-directory and deploys `dist/` to GitHub Pages. Image and PWA asset paths are
-relative so the application also works from the repository subpath.
+The repository root page forwards visitors to this app's `dist/` output.
+GitHub Pages currently publishes from the repository root, so include updated
+`dist/` build output when publishing source changes:
+
+```sh
+npm run build
+```
+
+The repository workflow at `.github/workflows/pages.yml` verifies tests and
+builds on every branch. Image and PWA asset paths are relative so the
+application works from the repository subpath.
